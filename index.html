@@ -117,8 +117,8 @@ let m=months[time.slice(0,7)]??=[0,0];m[+out]+=n;rows.push({...r,z})
 }
 let total=a[0]+a[1],bal=b[0]+b[1]
 return {a,b,total,bal,spent:total-bal,months,rows}}
-const F=()=>d.funds[k],bar=p=>'<div class="track"><div style="width:'+Math.min(100,p*100)+'%"></div></div>',btn=(t,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+t+'</button>',field=(t,id,v='',type='text',attrs='')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+esc(v)+'" '+attrs+'></label>',val=id=>el(id).value.trim(),money=(t,id,v='')=>field(t,id,v,'number','min="0" step=".01" required')
-function modal(title,html,fn){box.innerHTML='<div class="row"><h2>'+title+'</h2>'+btn('×','box.close()')+'</div><form>'+html+(fn?'<button class="primary">Simpan</button>':'')+'</form>';box.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await fn()}catch(err){alert(err.message)}};box.showModal()}
+const F=()=>d.funds[k],bar=p=>'<div class="track"><div style="width:'+Math.min(100,p*100)+'%"></div></div>',btn=(t,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+t+'</button>',field=(t,id,v='',type='text',attrs='')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+esc(v)+'" '+attrs+'></label>',val=id=>el(id).value.trim(),money=(t,id,v='')=>field(t,id,v,'number','min="0" step=".01" required')
+function modal(title,html,fn){box.innerHTML='<div class="row"><h2>'+title+'</h2>'+btn('×','box.close()')+'</div><form>'+html+(fn?'<button class="primary">Simpan</button>':'')+'</form>';box.querySelector('form').onsubmit=async e=>{e.preventDefault();try{if(fn)await fn()}catch(err){alert(err.message)}};box.showModal()}
 let auth,db,ledger,stopWatch,signOutUser,sessionActive=false
 async function api({next,label}){
  if(!sessionActive||auth.currentUser?.email!==user)throw Error('Sila log masuk semula.')
