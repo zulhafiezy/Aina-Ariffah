@@ -55,6 +55,46 @@ details summary{cursor:pointer}.couple details{font-size:3cqw}.couple summary{fo
 @keyframes flap{from{transform:rotate(-30deg)}to{transform:scaleX(.25)}}
 @keyframes fall{0%{opacity:0}15%{opacity:1}100%{transform:translate(-5cqw,23cqw) rotate(250deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}.shower{display:none}}
+html{background:#f6fae8;min-height:100%;color-scheme:light}
+html.night{background:#091631;color-scheme:dark;scrollbar-color:#415777 #091631}
+body{min-height:100vh;min-height:100dvh;padding-bottom:calc(106px + env(safe-area-inset-bottom));--empty:#ddd}
+body.dark{--empty:#30476b}
+.dark main,.dark #banner,.dark dialog{background:var(--bg)}
+.dark .hero{background:linear-gradient(125deg,#263862,#432d50);color:var(--ink)}
+.dark .hero b{color:#ffc6dc}.dark .hero svg{opacity:.27}
+.dark dialog{border:1px solid var(--line);box-shadow:0 15px 50px #0008}
+.dark dialog::backdrop{background:#030817b0}
+.dark input,.dark select,.dark option,.dark input::file-selector-button{background-color:#0e1e39;color:var(--ink);border-color:#445a80}
+.dark input::file-selector-button{border:1px solid #52658a;border-radius:8px;padding:6px}
+.dark input:autofill{box-shadow:0 0 0 100px #0e1e39 inset;-webkit-text-fill-color:var(--ink)}
+.dark .track,.dark .pct .track,.dark .meter{background:#223959;border-color:#657d9f}
+.dark .track>div{background:#ec8bb2}.dark .pct .track>div{background:#58c5ff}.dark .couple article+article .track>div{background:#ff85b6}
+.dark .meter span{background:#813960;color:#fff0e9;box-shadow:0 0 0 4px #b7648e;border-color:#f4abc1}
+.dark .pair b{color:#bce6ff;background:#07183199}.dark .couple article+article .pair b{color:#ffdaeb}
+.dark .moneyBtns button,.dark #login{border-color:#669e91;box-shadow:0 3px 10px #0002}
+.dark .moneyBtns button+button{border-color:#bf6d89}
+.dark nav{background:#101f40;box-shadow:0 -6px 18px #06122b66}
+.dark .face{border-color:#81caff}.dark .face.f1{border-color:#ffabd0}
+.face{background-size:370% 740%;background-position:5% 20.4%;background-origin:border-box;overflow:hidden;position:relative;border:none;box-shadow:0 0 0 2px #fff,0 2px 6px #0003}
+.face.f1{background-position:94% 25.2%}
+.dark .face{background-position:5% 78.2%;box-shadow:0 0 0 2px #81caff}
+.dark .face.f1{background-position:94% 83%;box-shadow:0 0 0 2px #ffabd0}
+.pair{gap:1.8cqw;padding:1cqw 0 0 .5cqw}.pair>div:last-child{min-width:0}
+.pair h3{font-size:3.6cqw}
+.emotion{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lids,.laugh,.happyMark{opacity:0}
+.lids{animation:wink 5.4s infinite}.aina .lids{animation-duration:6.3s;animation-delay:-3s}
+.laugh{animation:smile 12s infinite}.aina .laugh{animation-delay:-6s}
+.joy .lids{animation:winkJoy 1.5s both}.joy .laugh{animation:bigSmile 1.55s both}.joy .happyMark{animation:riseHeart 1.5s both}
+.garden button.touch{top:37%;height:45%;padding:0;touch-action:manipulation}
+.garden button.touch+button{top:45%;height:38%}
+.garden button.touch:focus-visible{outline:3px dashed #ffafc9}
+@keyframes wink{0%,42%,47%,100%{opacity:0}43%,46%{opacity:1}}
+@keyframes smile{0%,65%,79%,100%{opacity:0}67%,77%{opacity:1}}
+@keyframes winkJoy{0%,70%,100%{opacity:0}9%,57%{opacity:1}}
+@keyframes bigSmile{0%,100%{opacity:0}10%,84%{opacity:1}}
+@keyframes riseHeart{0%{opacity:0;transform:translateY(12px)}18%,70%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
+@media(prefers-reduced-motion:reduce){.joy .laugh{opacity:1}}
 @media print{.garden,.touch,.moneyBtns,#toast{display:none}}
 </style>
 <header><strong><button aria-label="Hati" onclick="shower('💗')"><svg viewBox="0 0 44 30" height="27" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"><path d="M14 26L4 15C-3 5 8 0 14 7C22-1 32 8 23 17Z M30 26L20 15C13 5 24 0 30 7C38-1 48 8 39 17Z"/></svg></button>Tabung Kita</strong><div><button id="mode" aria-label="Pilih tema" onclick="themes()">☀</button><button id="bell" aria-label="Pesanan" onclick="notesPanel()"></button></div></header><div id="toast" role="status"></div>
@@ -74,6 +114,7 @@ try{choice=localStorage.getItem('tabung-theme')||'auto'}catch{}
 function malaysia(hour){return hour<6||hour>=19?'malam':hour>=17?'senja':'siang'}
 function refreshTheme(){
  let h=Number(today().slice(11,13)),t=choice==='auto'?malaysia(h):choice
+ document.documentElement.classList.toggle('night',t==='malam')
  document.body.dataset.time=t
  document.body.classList.toggle('dark',t==='malam')
  el('mode').textContent=({siang:'☀',senja:'🌤',malam:'☾'})[t]
@@ -84,7 +125,39 @@ function setTheme(t){choice=t;try{localStorage.setItem('tabung-theme',t)}catch{}
 function themes(){modal('Suasana taman','<p>Waktu Malaysia · Siang 6 pagi, senja 5 petang dan malam 7 malam.</p><div class="grid">'+['auto','siang','senja','malam'].map((t,i)=>btn(['Automatik','Siang','Senja','Malam'][i],"setTheme('"+t+"')",choice===t?'primary':'')).join('')+'</div>')}
 refreshTheme();setInterval(refreshTheme,10000);document.addEventListener('visibilitychange',refreshTheme)
 function say(s){el('toast').textContent=s;clearTimeout(tid);tid=setTimeout(()=>el('toast').textContent='',3500)}
-function greet(i){say((i?'Aina':'Zul')+' ♡ '+['Semoga Allah permudahkan urusan kita.','Sedikit demi sedikit, kita usahakan bersama.','Terima kasih kerana terus menyimpan bersama.'][Math.floor(Math.random()*3)])}
+const expressions=`<svg class="emotion" aria-hidden="true" viewBox="0 0 887 887" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="skin" x2="0" y2="1"><stop stop-color="#ffdfb9"/><stop offset="1" stop-color="#ffbe95"/></linearGradient>
+<radialGradient id="flush"><stop stop-color="#ff6377" stop-opacity=".65"/><stop offset="1" stop-color="#ff7888" stop-opacity="0"/></radialGradient>
+<g id="heartPop"><path fill="#ff6991" stroke="#fff0de" stroke-width="3" d="M0 12C-46-16 -9-35 0-15C12-35 44-15 0 12Z"/><path fill="#ffda75" d="M-26-24l2 8 7 2-7 2-2 8-2-8-7-2 7-2ZM27 1l3 9 8 3-8 2-3 9-2-9-9-2 9-3Z"/></g>
+</defs>
+<g class="zul">
+<g class="lids">
+<ellipse cx="180" cy="437" rx="13.5" ry="14.4" fill="url(#skin)"/>
+<path fill="url(#skin)" d="M201 419Q208 402 216 421L220 435Q204 443 201 419Z"/>
+<path d="M170 441Q177 427 189 435M204 427Q205 418 214 421" fill="none" stroke="#3d211d" stroke-width="3.8" stroke-linecap="round"/>
+</g>
+<g class="laugh"><ellipse cx="165" cy="460" rx="21" ry="10" fill="url(#flush)"/>
+<path d="M190 458Q206 463 217 450Q212 474 190 458Z" fill="#862b32" stroke="#8b3929" stroke-width="1.3"/>
+<path d="M198 463Q203 458 212 460Q207 466 198 463" fill="#ff9586"/></g>
+<g class="happyMark"><use href="#heartPop" x="245" y="397"/></g></g>
+<g class="aina">
+<g class="lids"><path fill="url(#skin)" d="M656 477Q655 457 671 460Q685 461 679 481L671 487Q655 488 656 477M693 484Q694 461 714 471L728 484L721 495Q691 503 693 484"/>
+<path d="M660 475Q668 464 676 478M698 483Q709 471 719 487l4-2M660 475l-2-2" fill="none" stroke="#391c1c" stroke-width="4" stroke-linecap="round"/></g>
+<g class="laugh"><ellipse cx="714" cy="502" rx="20" ry="11" fill="url(#flush)"/>
+<path d="M668 499Q680 509 695 503Q678 524 668 499Z" fill="#8d2937" stroke="#983838" stroke-width="1.2"/>
+<path d="M675 509Q681 505 688 509Q681 515 675 509" fill="#ff9599"/></g>
+<g class="happyMark"><use href="#heartPop" x="634" y="438"/></g></g></svg>`
+function reactToTap(i){
+ const figure=document.querySelector(i?'.emotion .aina':'.emotion .zul')
+ if(!figure)return
+ clearTimeout(figure.timer)
+ figure.classList.remove('joy')
+ figure.getBoundingClientRect()
+ figure.classList.add('joy')
+ figure.timer=setTimeout(()=>figure.classList.remove('joy'),1600)
+}
+function greet(i){reactToTap(i);say((i?'Aina':'Zul')+' ♡ '+['Semoga Allah permudahkan urusan kita.','Sedikit demi sedikit, kita usahakan bersama.','Terima kasih kerana terus menyimpan bersama.'][Math.floor(Math.random()*3)])}
 function notesPanel(){if(!sessionActive)return say('Log masuk untuk melihat pesanan.');modal('Pesanan kita',F().notes.slice(0,4).map(x=>'<p>'+esc(x.text)+'</p>').join('')||'<p>Belum ada pesanan. Tulis nota di bahagian Impian.</p>')}
 function shower(symbol){for(let i=0;i<13;i++){let n=document.createElement('span');n.className='shower';n.setAttribute('aria-hidden','true');n.textContent=symbol;n.style.left=(i*7+2)+'%';n.style.animationDelay=(i%5)*.14+'s';document.body.append(n);setTimeout(()=>n.remove(),2500)}}
 const compact=n=>rm(n).replace(/\.00$/,'')
@@ -99,7 +172,7 @@ function garden(f,total,p){
  let [x,y]=[[48,48],[38,57],[56,61],[49,55],[60,57],[42,64],[45,51],[52,62],[54,50],[35,61],[60,63],[47,67]][j]
  fx+='<i class="bloom" style="left:'+x+'%;top:'+y+'%;animation-delay:-'+j*.37+'s">🌸</i>'
 }
-return '<div class="garden">'+fx+'<div class="ribbon">Assalamualaikum'+nickname+'!</div><h2>'+esc(title)+'</h2><h1 style="font-size:'+Math.min(10.8,112/amount.length)+'cqw">'+amount+'</h1><span class="target">'+(signed?'daripada '+compact(f.goal):'Sedikit demi sedikit ♡')+'</span>'+(signed?'<div class="meter"><div style="width:'+Math.min(100,p*100)+'%"></div><span style="left:'+Math.max(5,Math.min(95,p*100))+'%">'+percent(p)+'</span></div><button class="touch" aria-label="Sapa Zul" onclick="greet(0)"></button><button class="touch" aria-label="Sapa Aina" onclick="greet(1)"></button>':'')+'</div>'
+return '<div class="garden">'+fx+'<div class="ribbon">Assalamualaikum'+nickname+'!</div><h2>'+esc(title)+'</h2><h1 style="font-size:'+Math.min(10.8,112/amount.length)+'cqw">'+amount+'</h1><span class="target">'+(signed?'daripada '+compact(f.goal):'Sedikit demi sedikit ♡')+'</span>'+(signed?'<div class="meter"><div style="width:'+Math.min(100,p*100)+'%"></div><span style="left:'+Math.max(5,Math.min(95,p*100))+'%">'+percent(p)+'</span></div>':'')+expressions+'<button class="touch" aria-label="Sapa Zul" onclick="greet(0)"></button><button class="touch" aria-label="Sapa Aina" onclick="greet(1)"></button></div>'
 }
 function couple(a,b,goal){return '<div class="grid couple">'+names.map((s,i)=>'<article><div class="pair"><div class="face f'+i+'"></div><div><small>'+s+'</small><h3>'+persons[i]+'</h3><b>'+compact(a[i])+'</b></div></div><div class="pct">'+bar(a[i]*2/goal)+percent(a[i]*2/goal)+'</div><details><summary>Baki '+compact(b[i])+'</summary>Sasaran '+rm(goal/2)+'<br>Keluar '+rm(a[i]-b[i])+'</details></article>').join('')+'</div>'}
 function balances(bal,spent){return '<div class="grid balances">'+[bal,spent].map((n,i)=>'<article><i>'+(i?'🪙':'👛')+'</i><div>'+(i?'Telah keluar':'Baki tersedia')+'<strong style="font-size:'+Math.min(5.2,49/compact(n).length)+'cqw">'+compact(n)+'</strong></div></article>').join('')+'</div>'}
@@ -148,7 +221,7 @@ let people=couple(a,b,f.goal)
 let actions='<div class="grid moneyBtns">'+btn('＋ Duit masuk','edit(false)')+btn('− Duit keluar','edit(true)')+'</div>'
 let home=garden(f,total,p)+balances(bal,spent)+actions+people+'<section>'+head+'<div class="row"><strong>'+esc(f.date.split('-').reverse().join('/'))+'</strong>'+btn('Ubah','goal(false)')+'</div><p>'+(!left?'♡ Alhamdulillah, sasaran tercapai!':'Lagi '+rm(left)+' · '+(days<0?'Tarikh sudah berlalu':days+' hari lagi · '+rm(Math.ceil(left/count))+'/bulan'))+'</p></section>'+(p>1&&k===0?'<section>Lebihan '+rm(total-f.goal)+'. Jom rancang bulan madu bersama! '+btn('Buka tabung','goal(true,true)')+'</section>':'')+'<section>Setiap ringgit mendekatkan kita kepada hari yang dinanti. ♡<br>'+[25,50,75,100].map(i=>(p*100>=i?'✓ ':'○ ')+i+'%').join('　')+'</section><h2>Rekod terkini</h2><div id="list"></div>'
 let sum=0,keys=Object.keys(months),graph='<section><h2>Perjalanan kita</h2>'+keys.map(m=>{let [i,o]=months[m];sum+=i;return m+' · '+rm(sum)+bar(sum/Math.max(total,1))+'<small>Masuk '+rm(i)+' · Keluar '+rm(o)+'</small><hr>'}).join('')+(!keys.length?'Graf akan muncul selepas rekod pertama.':total&&left?'Anggaran '+new Date(Date.now()+Math.ceil(left*keys.length/total)*2629800000).toLocaleDateString('ms-MY',{month:'long',year:'numeric'})+' mengikut purata bulan aktif.':'')+'</section>'
-let donut='<section><h2>Sumbangan</h2><div style="height:140px;width:140px;border-radius:50%;margin:auto;background:conic-gradient('+(total?'#ac6377 '+100*a[0]/total+'%,#74978d':'#ddd')+');mask:radial-gradient(transparent 47%,black 48%)"></div><p style="text-align:center">🩷 Zul Hafiezy · 🟢 Aina Ariffah</p>'+people+'</section>'
+let donut='<section><h2>Sumbangan</h2><div style="height:140px;width:140px;border-radius:50%;margin:auto;background:conic-gradient('+(total?'#ac6377 '+100*a[0]/total+'%,#74978d':'var(--empty)')+');mask:radial-gradient(transparent 47%,black 48%)"></div><p style="text-align:center">🩷 Zul Hafiezy · 🟢 Aina Ariffah</p>'+people+'</section>'
 let wishes='<h2>Impian kita</h2>'+btn('＋ Tambah impian','addItem(true)')+f.wishes.map((w,i)=>'<article>'+esc(w.text)+' · '+rm(w.n)+' '+btn(w.done?'✓ Selesai':'Tandakan','toggle('+i+')')+'</article>').join('')+'<h2>Pesanan hati</h2>'+btn('＋ Tulis nota','addItem(false)')+f.notes.map(w=>'<article>'+esc(w.text)+'<br><small>'+esc(w.by)+'</small></article>').join('')
 root.classList.toggle("front",page===0);root.innerHTML=(page?head:"")+[home,actions+'<section>'+field('Cari kategori atau catatan','search','','search','oninput="records()"')+field('Kalendar transaksi','day','','date','onchange="records()"')+btn('CSV untuk Excel','csv()')+' '+btn('Cetak / PDF','print()')+'</section><div id="list"></div>', '<div class="row">'+btn('‹','move(-1)')+'Slaid '+(slide+1)+' / 3'+btn('›','move(1)')+'</div>'+[graph,donut,hero+people][slide]+btn('Cetak / PDF','print()'),wishes,settings()][page]
 if(page<2)records()
@@ -168,7 +241,7 @@ await save((old?'Ubah ':'Tambah ')+(out?'keluar ':'masuk ')+rm(n)+' '+r.cat+(old
 function goal(create,honey){let f=create?fund(honey?'Bulan madu':'',0,''):F();modal(create?'Tabung baharu':'Ubah sasaran',field('Nama','nameF',f.name,'text','required')+money('Sasaran RM','target',f.goal/100)+field('Tarikh','deadline',f.date,'date','required'),()=>save('Sasaran '+val('nameF'),(a,q)=>{let g=fund(val('nameF'),sen(val('target')),val('deadline'));if(create)q.funds.push(g);else Object.assign(a,{name:g.name,date:g.date,goal:g.goal})}))}
 function toggle(i){save('Status impian',f=>f.wishes[i].done=!f.wishes[i].done)}
 function addItem(w){modal(w?'Impian':'Nota',field('Tulis di sini','message','','text','required')+(w?money('Kos RM','cost'):''),()=>save(w?'Impian':'Nota',f=>f[w?'wishes':'notes'].unshift({text:val('message'),by:user,n:w?sen(val('cost')):0})))}
-function settings(){return '<section><h2>Tabung Kita 2.0</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section><section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>esc(m)+' '+btn('Buang','removeMail('+i+')')+'<br>').join('')+field('Gmail baharu','mail','','email')+btn('Benarkan Gmail','allow()')+'<p>Kedua-duanya mempunyai kuasa sama. Tiada jemputan automatik.</p>'+btn('Keluar','logout()')+'</section><section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
+function settings(){return '<section><h2>Tabung Kita 2.1</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section><section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>esc(m)+' '+btn('Buang','removeMail('+i+')')+'<br>').join('')+field('Gmail baharu','mail','','email')+btn('Benarkan Gmail','allow()')+'<p>Kedua-duanya mempunyai kuasa sama. Tiada jemputan automatik.</p>'+btn('Keluar','logout()')+'</section><section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
 function renameCat(i){let s=prompt('Nama kategori',d.cats[i]);if(s)save('Ubah kategori',(f,q)=>q.cats[i]=s)}
 function compare(){el('diff').textContent='Beza '+rm(sen(val('bank'))-d.funds.reduce((s,f)=>s+calc(f).bal,0))}
 function allow(){if(d.emails.length>=10)return alert('Had 10 akaun telah dicapai.');let m=val('mail').toLowerCase();if(/^[a-z0-9.]+@gmail\.com$/.test(m)&&!d.emails.includes(m)&&confirm('Beri akses penuh kepada '+m+'?'))save('Akses baharu',(f,q)=>q.emails.push(m))}
