@@ -6,10 +6,11 @@ header,.row,nav{display:flex;align-items:center;justify-content:space-between;ga
 <header>♡ Tabung Kita <div><button onclick="installApp()">Pasang</button> <button onclick="document.body.classList.toggle('dark')">☾</button></div></header>
 <div id="banner"></div><main id="root"></main><nav id="tabs" hidden></nav><dialog id="box"></dialog>
 <script>
-const demo=location.hash==='#contoh',client='',endpoint=''
+const demo=false
+if(location.hash==='#contoh')history.replaceState(null,'',location.pathname)
 const el=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),rm=n=>'RM'+(n/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2}),sen=x=>Math.round(Number(x)*100),persons=['Zul Hafiezy','Aina Ariffah'],names=['Encik Tunang','Cik Tunang'],today=()=>new Date(Date.now()+28800000).toISOString().slice(0,16)
 const fund=(name='Perkahwinan',goal=1700000,date='2026-07-31')=>({name,goal,date,rows:[],notes:[],wishes:[]})
-let d={v:0,funds:[fund()],cats:['Simpanan bulanan','Pulangan bank','Hadiah','Persiapan majlis','Lain-lain'],emails:[],log:[]},token='',user='Demo',page=0,k=0,slide=0,busy=false,ask
+let d={v:0,funds:[fund()],cats:['Simpanan bulanan','Pulangan bank','Hadiah','Persiapan majlis','Lain-lain'],emails:[],log:[]},user='Demo',page=0,k=0,slide=0,busy=false,ask
 const flower='<svg viewBox="0 0 150 160"><g fill="#899783" stroke="#899783"><path fill="none" stroke-width="2" d="M147 151Q70 96 68 18M113 121Q101 80 132 41"/><path d="M94 98Q51 99 41 63Q78 67 94 98M107 109Q129 78 150 88Q138 110 107 109M76 62Q73 28 100 13Q103 45 76 62"/></g>'+[[56,43],[117,60],[75,111]].map(([x,y])=>'<g transform="translate('+x+' '+y+')">'+[0,72,144,216,288].map(a=>'<ellipse cy="-11" rx="11" ry="15" fill="#d78e99" transform="rotate('+a+')"/>').join('')+'<circle r="6" fill="#c59754"/></g>').join('')+'</svg>'
 function avatar(i){return '<svg width="48" height="48" viewBox="0 0 50 50"><circle cx="25" cy="25" r="25" fill="'+(i?'#f6dadd':'#deebe2')+'"/><path d="M6 44Q25 24 44 44Q25 56 6 44" fill="#60867e"/>'+(i?'<path d="M7 41Q9 4 25 4T43 41Q25 53 7 41" fill="#ac6377"/>':'')+'<ellipse cx="25" cy="24" rx="12" ry="13" fill="#ffdabf"/>'+(i?'':'<path d="M12 21V10Q25 4 38 10V21Z" fill="#48383f"/>')+'<path d="M20 24v2m10-2v2m-8 4q3 3 6 0" stroke="#48383f" stroke-width="2" fill="none"/></svg>'}
 function calc(f){
@@ -27,7 +28,18 @@ let total=a[0]+a[1],bal=b[0]+b[1]
 return {a,b,total,bal,spent:total-bal,months,rows}}
 const F=()=>d.funds[k],bar=p=>'<div class="track"><div style="width:'+Math.min(100,p*100)+'%"></div></div>',btn=(t,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+t+'</button>',field=(t,id,v='',type='text',attrs='')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+esc(v)+'" '+attrs+'></label>',val=id=>el(id).value.trim(),money=(t,id,v='')=>field(t,id,v,'number','min="0" step=".01" required')
 function modal(title,html,fn){box.innerHTML='<div class="row"><h2>'+title+'</h2>'+btn('×','box.close()')+'</div><form>'+html+(fn?'<button class="primary">Simpan</button>':'')+'</form>';box.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await fn()}catch(err){alert(err.message)}};box.showModal()}
-async function api(data){let res=await fetch(endpoint,{method:'POST',body:JSON.stringify({token,...data})});let j=await res.json();if(j.error)throw Error(j.error);return j}
+let auth,db,ledger,stopWatch,signOutUser,sessionActive=false
+async function api({next,label}){
+ if(!sessionActive||auth.currentUser?.email!==user)throw Error('Sila log masuk semula.')
+ next.v++
+ next.log.unshift(today()+' · '+user+' · '+label)
+ next.log=next.log.slice(0,500)
+ const {emails,v,...rest}=next,body=JSON.stringify(rest)
+ if(new Blob([body]).size>9400000)throw Error('Saiz rekod terlalu besar. Cuba tanpa gambar.')
+ try{await db.set(ledger,{emails,v,body})}catch(e){throw Error('Rekod belum disimpan. Semak akses dan muat semula untuk mendapatkan versi terkini.')}
+ return {data:next}
+}
+async function logout(){if(busy)return alert('Tunggu sehingga simpanan selesai.');sessionActive=false;stopWatch?.();box.close();root.textContent='Sedang keluar…';tabs.innerHTML='';try{await signOutUser?.(auth)}finally{location.replace(location.pathname)}}
 async function save(label,change){
 if(busy)return
 busy=true
@@ -64,12 +76,12 @@ await save((old?'Ubah ':'Tambah ')+(out?'keluar ':'masuk ')+rm(n)+' '+r.cat+(old
 function goal(create,honey){let f=create?fund(honey?'Bulan madu':'',0,''):F();modal(create?'Tabung baharu':'Ubah sasaran',field('Nama','nameF',f.name,'text','required')+money('Sasaran RM','target',f.goal/100)+field('Tarikh','deadline',f.date,'date','required'),()=>save('Sasaran '+val('nameF'),(a,q)=>{let g=fund(val('nameF'),sen(val('target')),val('deadline'));if(create)q.funds.push(g);else Object.assign(a,{name:g.name,date:g.date,goal:g.goal})}))}
 function toggle(i){save('Status impian',f=>f.wishes[i].done=!f.wishes[i].done)}
 function addItem(w){modal(w?'Impian':'Nota',field('Tulis di sini','message','','text','required')+(w?money('Kos RM','cost'):''),()=>save(w?'Impian':'Nota',f=>f[w?'wishes':'notes'].unshift({text:val('message'),by:user,n:w?sen(val('cost')):0})))}
-function settings(){return '<section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section><section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>esc(m)+' '+btn('Buang','removeMail('+i+')')+'<br>').join('')+field('Gmail baharu','mail','','email')+btn('Benarkan Gmail','allow()')+'<p>Kedua-duanya mempunyai kuasa sama. Tiada jemputan automatik.</p>'+btn('Keluar','location.hash=String();location.reload()')+'</section><section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
+function settings(){return '<section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section><section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>esc(m)+' '+btn('Buang','removeMail('+i+')')+'<br>').join('')+field('Gmail baharu','mail','','email')+btn('Benarkan Gmail','allow()')+'<p>Kedua-duanya mempunyai kuasa sama. Tiada jemputan automatik.</p>'+btn('Keluar','logout()')+'</section><section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
 function renameCat(i){let s=prompt('Nama kategori',d.cats[i]);if(s)save('Ubah kategori',(f,q)=>q.cats[i]=s)}
 function compare(){el('diff').textContent='Beza '+rm(sen(val('bank'))-d.funds.reduce((s,f)=>s+calc(f).bal,0))}
-function allow(){let m=val('mail').toLowerCase();if(/^[a-z0-9.]+@gmail\.com$/.test(m)&&!d.emails.includes(m)&&confirm('Beri akses penuh kepada '+m+'?'))save('Akses baharu',(f,q)=>q.emails.push(m))}
+function allow(){if(d.emails.length>=10)return alert('Had 10 akaun telah dicapai.');let m=val('mail').toLowerCase();if(/^[a-z0-9.]+@gmail\.com$/.test(m)&&!d.emails.includes(m)&&confirm('Beri akses penuh kepada '+m+'?'))save('Akses baharu',(f,q)=>q.emails.push(m))}
 function removeMail(i){if(d.emails[i]!==user&&confirm('Buang akses?'))save('Buang akses',(f,q)=>q.emails.splice(i,1))}
-function remind(){if(!demo&&confirm('Ubah peringatan e-mel bulanan kepada semua ahli?'))save('Peringatan',(f,q)=>q.remind=!q.remind);else if(demo)alert('E-mel tidak dihantar dalam demo.')}
+function remind(){alert('Peringatan e-mel belum diaktifkan.')}
 async function notifyMe(){if(!demo&&'Notification'in window&&await Notification.requestPermission()==='granted'){localStorage.notify='1';notice()}else alert('Pasang aplikasi dahulu. Notifikasi memerlukan pelayar yang menyokongnya.')}
 async function notice(){let month=today().slice(0,7);if(localStorage.notify&&localStorage.sent!==month&&Notification.permission==='granted'){await (await navigator.serviceWorker.ready).showNotification('Tabung Kita',{body:'Jom semak simpanan bulan ini ♡'});localStorage.sent=month}}
 function download(name,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click()}
@@ -80,9 +92,52 @@ function installApp(){if(ask){ask.prompt();ask=null}else alert('iPhone: Safari �
 window.onbeforeinstallprompt=e=>{e.preventDefault();ask=e;banner.innerHTML=btn('Pasang Tabung Kita ♡','installApp()')}
 if(demo){document.querySelector('header button').remove();banner.innerHTML='Demo sementara · Gunakan data rekaan sahaja';render()}
 else{
-root.innerHTML='<section class="hero">'+flower+'<h1>Tabung Kita</h1><p>Untuk hari yang kita doakan,<br>sedikit demi sedikit. ♡</p></section><section><h2>Assalamualaikum, tunangku</h2><p>Jom lihat sejauh mana kita sudah melangkah bersama.</p><div id="signin">Akses Google belum aktif.</div></section>'
-if(!client||!endpoint)root.insertAdjacentHTML('beforeend','<section><h2>Cuba Tabung Kita</h2><p>Gunakan data rekaan sahaja. Semua perubahan dalam demo hilang apabila halaman dimuat semula.</p><a style="color:var(--rose)" href="#contoh" onclick="location.hash=this.hash;location.reload();return false">Buka demo sementara →</a></section>');if(location.protocol==='https:')navigator.serviceWorker.register('sw.js')
+root.innerHTML='<section class="hero">'+flower+'<h1>Tabung Kita</h1><p>Untuk hari yang kita doakan,<br>sedikit demi sedikit. ♡</p></section><section><h2>Assalamualaikum, tunangku</h2><p>Jom lihat sejauh mana kita sudah melangkah bersama.</p><div id="signin">Menyediakan log masuk Google…</div></section>'
+if(location.protocol==='https:')navigator.serviceWorker.register('sw.js')
 if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)banner.innerHTML=btn('♡ Pasang pada iPhone','installApp()')
-if(client&&endpoint){let s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>{signin.innerHTML='';google.accounts.id.initialize({client_id:client,callback:async r=>{token=r.credential;try{let j=await api({});user=j.email;if(j.data)d=j.data;else d.emails=[user];render();notice()}catch(e){alert(e.message)}}});google.accounts.id.renderButton(signin,{locale:'ms'})};document.head.append(s)}
+const panel=el('signin')
+;(async()=>{
+ const base='https://www.gstatic.com/firebasejs/11.10.0/'
+ const [core,au,rt]=await Promise.all(['app','auth','database'].map(n=>import(base+'firebase-'+n+'.js')))
+ const app=core.initializeApp({apiKey:'AIzaSyDdfJXNBUliiCGiPSxGpp9GKx0tisPUY5c',authDomain:'tabung-kita-5e0b7.firebaseapp.com',projectId:'tabung-kita-5e0b7',appId:'1:899076520423:web:03a92738d49e3ece5d6542',databaseURL:'https://tabung-kita-5e0b7-default-rtdb.asia-southeast1.firebasedatabase.app'})
+ auth=au.initializeAuth(app,{persistence:au.inMemoryPersistence,popupRedirectResolver:au.browserPopupRedirectResolver})
+ auth.languageCode='ms'
+ db=rt;ledger=db.ref(db.getDatabase(app),'tabung');signOutUser=au.signOut
+ const provider=new au.GoogleAuthProvider()
+ provider.setCustomParameters({prompt:'select_account'})
+ panel.innerHTML='<button class="primary" id="login">Log masuk dengan Google</button><p><small>Hanya Gmail yang dibenarkan boleh membuka tabung kita.</small></p><div role="status" id="msg"></div>'
+ const login=el('login'),msg=el('msg')
+ login.onclick=async()=>{
+ login.disabled=true;msg.textContent='Sila pilih akaun Google…'
+ let stage=0
+ try{
+ const result=await au.signInWithPopup(auth,provider)
+ stage=1;user=result.user.email
+ if(!result.user.emailVerified||!user?.endsWith('@gmail.com'))throw Error()
+ msg.textContent='Menyemak akses…'
+ const first=await db.get(ledger)
+ if(!first.exists()){
+ d.emails=[user]
+ const {emails,v,...rest}=d
+ await db.set(ledger,{emails,v:1,body:JSON.stringify(rest)})
+ }
+ sessionActive=true
+ stopWatch=db.onValue(ledger,snap=>{
+ if(!sessionActive)return
+ let raw=snap.val()
+ if(!raw?.emails?.includes(user)){logout();return}
+ if(raw.v<=d.v)return
+ if(box.open&&!busy){box.close();alert('Rekod dikemas kini pada peranti lain. Sila semak sebelum meneruskan.')}
+ d={...JSON.parse(raw.body),v:raw.v,emails:raw.emails}
+ if(!F())k=0
+ render();notice().catch(()=>{})
+ },()=>{alert('Akses tabung telah ditamatkan.');logout()})
+ }catch(e){
+ await au.signOut(auth).catch(()=>{})
+ msg.textContent=stage?(String(e.code||e.message).toLowerCase().includes('permission')?'Gmail ini belum dibenarkan. Minta ahli menambahnya di Tetapan.':'Akses gagal. Semak sambungan atau cuba Gmail yang dibenarkan.'):e.code==='auth/popup-blocked'?'Benarkan tetingkap timbul untuk log masuk.':e.code==='auth/popup-closed-by-user'?'Log masuk dibatalkan.':'Log masuk gagal. Cuba lagi. '+(e.code||'')
+ login.disabled=false
+ }
+ }
+})().catch(()=>panel.textContent='Google tidak dapat dimuatkan. Semak sambungan dan muat semula.')
 }
 </script></html>
