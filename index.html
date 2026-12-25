@@ -95,6 +95,15 @@ body.dark{--empty:#30476b}
 @keyframes bigSmile{0%,100%{opacity:0}10%,84%{opacity:1}}
 @keyframes riseHeart{0%{opacity:0;transform:translateY(12px)}18%,70%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
 @media(prefers-reduced-motion:reduce){.joy .laugh{opacity:1}}
+.cuffs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.face.f1 .cuffs{width:370%;height:370%;left:-253.8%;top:-168.84%}
+.dark .face.f1 .cuffs{top:-186.1%}
+.dark .cuffs{filter:brightness(.93) saturate(1.12)}
+.entry .tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.entry small{display:block;color:var(--rose);margin-top:8px}
+.remove{color:var(--rose)}textarea{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:100%;resize:vertical;font:16px/1.5 system-ui;padding:12px;margin:6px 0 12px}
+dialog{overflow-wrap:anywhere}
+@media print{.entry .tools{display:none}}
 @media print{.garden,.touch,.moneyBtns,#toast{display:none}}
 </style>
 <header><strong><button aria-label="Hati" onclick="shower('💗')"><svg viewBox="0 0 44 30" height="27" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"><path d="M14 26L4 15C-3 5 8 0 14 7C22-1 32 8 23 17Z M30 26L20 15C13 5 24 0 30 7C38-1 48 8 39 17Z"/></svg></button>Tabung Kita</strong><div><button id="mode" aria-label="Pilih tema" onclick="themes()">☀</button><button id="bell" aria-label="Pesanan" onclick="notesPanel()"></button></div></header><div id="toast" role="status"></div>
@@ -125,6 +134,20 @@ function setTheme(t){choice=t;try{localStorage.setItem('tabung-theme',t)}catch{}
 function themes(){modal('Suasana taman','<p>Waktu Malaysia · Siang 6 pagi, senja 5 petang dan malam 7 malam.</p><div class="grid">'+['auto','siang','senja','malam'].map((t,i)=>btn(['Automatik','Siang','Senja','Malam'][i],"setTheme('"+t+"')",choice===t?'primary':'')).join('')+'</div>')}
 refreshTheme();setInterval(refreshTheme,10000);document.addEventListener('visibilitychange',refreshTheme)
 function say(s){el('toast').textContent=s;clearTimeout(tid);tid=setTimeout(()=>el('toast').textContent='',3500)}
+// Sarung lengan dilukis pada lapisan yang sama koordinatnya dengan ekspresi.
+function cuffs(id){
+return `<svg class="cuffs" viewBox="0 0 887 887" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="fabric${id}" x1="0" y1="0" x2="1" y2=".3">
+<stop stop-color="#ffd5dc"/><stop offset=".24" stop-color="#eda4b9"/><stop offset=".72" stop-color="#ce7997"/><stop offset="1" stop-color="#9f4f71"/></linearGradient></defs>
+<g fill="url(#fabric${id})" stroke="#9a526d" stroke-width="1.5" stroke-linejoin="round">
+<path d="M652 523 Q666 534 684 535L685 586 Q671 574 651 555 Q655 541 652 523Z"/>
+<path d="M685 535 Q697 533 714 525 Q709 541 716 560 Q703 562 686 586 Q682 565 685 535Z"/></g>
+<g fill="none" stroke-linecap="round">
+<path stroke="#fff1ec" stroke-width="2.2" d="M655 528Q669 537 682 537 M687 538Q700 536 711 530"/>
+<path stroke="#a24f70" stroke-width="1.2" d="M656 532Q669 541 682 541 M688 542Q701 540 710 534 M658 552L669 559 M710 552L700 558"/>
+<path stroke="#fff4ed" stroke-width="2.4" stroke-dasharray="1 4" d="M656 535Q670 545 681 545 M688 546Q700 545 710 538"/>
+<path stroke="#ffd2de" stroke-width="2" d="M658 539L657 550 M689 550L689 571"/></g></svg>`
+}
 const expressions=`<svg class="emotion" aria-hidden="true" viewBox="0 0 887 887" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#ffdfb9"/><stop offset="1" stop-color="#ffbe95"/></linearGradient>
@@ -158,12 +181,12 @@ function reactToTap(i){
  figure.timer=setTimeout(()=>figure.classList.remove('joy'),1600)
 }
 function greet(i){reactToTap(i);say((i?'Aina':'Zul')+' ♡ '+['Semoga Allah permudahkan urusan kita.','Sedikit demi sedikit, kita usahakan bersama.','Terima kasih kerana terus menyimpan bersama.'][Math.floor(Math.random()*3)])}
-function notesPanel(){if(!sessionActive)return say('Log masuk untuk melihat pesanan.');modal('Pesanan kita',F().notes.slice(0,4).map(x=>'<p>'+esc(x.text)+'</p>').join('')||'<p>Belum ada pesanan. Tulis nota di bahagian Impian.</p>')}
+function notesPanel(){if(!sessionActive)return say('Log masuk untuk melihat pesanan.');modal('Pesanan kita',F().notes.slice(0,4).map(x=>'<p>'+esc(x.text)+'<br><small>♡ '+esc(signature(x))+'</small></p>').join('')||'<p>Belum ada pesanan. Tulis nota di bahagian Impian.</p>')}
 function shower(symbol){for(let i=0;i<13;i++){let n=document.createElement('span');n.className='shower';n.setAttribute('aria-hidden','true');n.textContent=symbol;n.style.left=(i*7+2)+'%';n.style.animationDelay=(i%5)*.14+'s';document.body.append(n);setTimeout(()=>n.remove(),2500)}}
 const compact=n=>rm(n).replace(/\.00$/,'')
 function percent(p){return (p>=1?Math.floor(p*100):Math.min(99,Math.round(p*100)))+'%'}
 function garden(f,total,p){
- const signed=!!f,amount=signed?compact(total):'Tabung Kita',nickname=!signed?'':user===d.emails[0]?', Zul':user===d.emails[1]?', Aina':''
+ const signed=!!f,amount=signed?compact(total):'Tabung Kita',nickname=!signed?'':ownerOf(user)===0?', Zul':ownerOf(user)===1?', Aina':''
  const title=signed?'Tabung '+f.name.replace(/^tabung /i,''):'Untuk hari yang kita doakan'
  let fx='<i class="mist"></i><i class="wing"></i><i class="wing right"></i>'
  for(let i=0;i<23;i++)fx+='<i class="spark" style="left:'+((i*29+4)%96)+'%;top:'+(i<6?7+i*4:62+i*11%26)+'%;animation-delay:-'+i*.7+'s"></i>'
@@ -172,9 +195,9 @@ function garden(f,total,p){
  let [x,y]=[[48,48],[38,57],[56,61],[49,55],[60,57],[42,64],[45,51],[52,62],[54,50],[35,61],[60,63],[47,67]][j]
  fx+='<i class="bloom" style="left:'+x+'%;top:'+y+'%;animation-delay:-'+j*.37+'s">🌸</i>'
 }
-return '<div class="garden">'+fx+'<div class="ribbon">Assalamualaikum'+nickname+'!</div><h2>'+esc(title)+'</h2><h1 style="font-size:'+Math.min(10.8,112/amount.length)+'cqw">'+amount+'</h1><span class="target">'+(signed?'daripada '+compact(f.goal):'Sedikit demi sedikit ♡')+'</span>'+(signed?'<div class="meter"><div style="width:'+Math.min(100,p*100)+'%"></div><span style="left:'+Math.max(5,Math.min(95,p*100))+'%">'+percent(p)+'</span></div>':'')+expressions+'<button class="touch" aria-label="Sapa Zul" onclick="greet(0)"></button><button class="touch" aria-label="Sapa Aina" onclick="greet(1)"></button></div>'
+return '<div class="garden">'+fx+'<div class="ribbon">Assalamualaikum'+nickname+'!</div><h2>'+esc(title)+'</h2><h1 style="font-size:'+Math.min(10.8,112/amount.length)+'cqw">'+amount+'</h1><span class="target">'+(signed?'daripada '+compact(f.goal):'Sedikit demi sedikit ♡')+'</span>'+(signed?'<div class="meter"><div style="width:'+Math.min(100,p*100)+'%"></div><span style="left:'+Math.max(5,Math.min(95,p*100))+'%">'+percent(p)+'</span></div>':'')+cuffs('garden')+expressions+'<button class="touch" aria-label="Sapa Zul" onclick="greet(0)"></button><button class="touch" aria-label="Sapa Aina" onclick="greet(1)"></button></div>'
 }
-function couple(a,b,goal){return '<div class="grid couple">'+names.map((s,i)=>'<article><div class="pair"><div class="face f'+i+'"></div><div><small>'+s+'</small><h3>'+persons[i]+'</h3><b>'+compact(a[i])+'</b></div></div><div class="pct">'+bar(a[i]*2/goal)+percent(a[i]*2/goal)+'</div><details><summary>Baki '+compact(b[i])+'</summary>Sasaran '+rm(goal/2)+'<br>Keluar '+rm(a[i]-b[i])+'</details></article>').join('')+'</div>'}
+function couple(a,b,goal){return '<div class="grid couple">'+names.map((s,i)=>'<article><div class="pair"><div class="face f'+i+'">'+(i?cuffs('portrait'):'')+'</div><div><small>'+s+'</small><h3>'+persons[i]+'</h3><b>'+compact(a[i])+'</b></div></div><div class="pct">'+bar(a[i]*2/goal)+percent(a[i]*2/goal)+'</div><details><summary>Baki '+compact(b[i])+'</summary>Sasaran '+rm(goal/2)+'<br>Keluar '+rm(a[i]-b[i])+'</details></article>').join('')+'</div>'}
 function balances(bal,spent){return '<div class="grid balances">'+[bal,spent].map((n,i)=>'<article><i>'+(i?'🪙':'👛')+'</i><div>'+(i?'Telah keluar':'Baki tersedia')+'<strong style="font-size:'+Math.min(5.2,49/compact(n).length)+'cqw">'+compact(n)+'</strong></div></article>').join('')+'</div>'}
 
 function calc(f){
@@ -222,7 +245,7 @@ let actions='<div class="grid moneyBtns">'+btn('＋ Duit masuk','edit(false)')+b
 let home=garden(f,total,p)+balances(bal,spent)+actions+people+'<section>'+head+'<div class="row"><strong>'+esc(f.date.split('-').reverse().join('/'))+'</strong>'+btn('Ubah','goal(false)')+'</div><p>'+(!left?'♡ Alhamdulillah, sasaran tercapai!':'Lagi '+rm(left)+' · '+(days<0?'Tarikh sudah berlalu':days+' hari lagi · '+rm(Math.ceil(left/count))+'/bulan'))+'</p></section>'+(p>1&&k===0?'<section>Lebihan '+rm(total-f.goal)+'. Jom rancang bulan madu bersama! '+btn('Buka tabung','goal(true,true)')+'</section>':'')+'<section>Setiap ringgit mendekatkan kita kepada hari yang dinanti. ♡<br>'+[25,50,75,100].map(i=>(p*100>=i?'✓ ':'○ ')+i+'%').join('　')+'</section><h2>Rekod terkini</h2><div id="list"></div>'
 let sum=0,keys=Object.keys(months),graph='<section><h2>Perjalanan kita</h2>'+keys.map(m=>{let [i,o]=months[m];sum+=i;return m+' · '+rm(sum)+bar(sum/Math.max(total,1))+'<small>Masuk '+rm(i)+' · Keluar '+rm(o)+'</small><hr>'}).join('')+(!keys.length?'Graf akan muncul selepas rekod pertama.':total&&left?'Anggaran '+new Date(Date.now()+Math.ceil(left*keys.length/total)*2629800000).toLocaleDateString('ms-MY',{month:'long',year:'numeric'})+' mengikut purata bulan aktif.':'')+'</section>'
 let donut='<section><h2>Sumbangan</h2><div style="height:140px;width:140px;border-radius:50%;margin:auto;background:conic-gradient('+(total?'#ac6377 '+100*a[0]/total+'%,#74978d':'var(--empty)')+');mask:radial-gradient(transparent 47%,black 48%)"></div><p style="text-align:center">🩷 Zul Hafiezy · 🟢 Aina Ariffah</p>'+people+'</section>'
-let wishes='<h2>Impian kita</h2>'+btn('＋ Tambah impian','addItem(true)')+f.wishes.map((w,i)=>'<article>'+esc(w.text)+' · '+rm(w.n)+' '+btn(w.done?'✓ Selesai':'Tandakan','toggle('+i+')')+'</article>').join('')+'<h2>Pesanan hati</h2>'+btn('＋ Tulis nota','addItem(false)')+f.notes.map(w=>'<article>'+esc(w.text)+'<br><small>'+esc(w.by)+'</small></article>').join('')
+let wishes=(d.emails.some(m=>ownerOf(m)<0)?'<section>Ada Gmail yang belum dipadankan. '+btn('Pilih pemilik di Tetapan','go(4)')+'</section>':'')+'<h2>Impian kita</h2>'+btn('＋ Tambah impian','addItem(true)')+itemList(true)+'<h2>Pesanan hati</h2>'+btn('＋ Tulis pesanan','addItem(false)')+itemList(false)
 root.classList.toggle("front",page===0);root.innerHTML=(page?head:"")+[home,actions+'<section>'+field('Cari kategori atau catatan','search','','search','oninput="records()"')+field('Kalendar transaksi','day','','date','onchange="records()"')+btn('CSV untuk Excel','csv()')+' '+btn('Cetak / PDF','print()')+'</section><div id="list"></div>', '<div class="row">'+btn('‹','move(-1)')+'Slaid '+(slide+1)+' / 3'+btn('›','move(1)')+'</div>'+[graph,donut,hero+people][slide]+btn('Cetak / PDF','print()'),wishes,settings()][page]
 if(page<2)records()
 }
@@ -240,12 +263,75 @@ let n=sen(val('amount')),x=[n,0,Math.round(n/2),sen(val('part'))][val('who')],fi
 await save((old?'Ubah ':'Tambah ')+(out?'keluar ':'masuk ')+rm(n)+' '+r.cat+(old?' (asal '+rm(old.n)+' '+old.cat+')':''),(f,q)=>{if(old)f.rows[i]=r;else f.rows.push(r);if(!q.cats.includes(r.cat))q.cats.push(r.cat)})})}
 function goal(create,honey){let f=create?fund(honey?'Bulan madu':'',0,''):F();modal(create?'Tabung baharu':'Ubah sasaran',field('Nama','nameF',f.name,'text','required')+money('Sasaran RM','target',f.goal/100)+field('Tarikh','deadline',f.date,'date','required'),()=>save('Sasaran '+val('nameF'),(a,q)=>{let g=fund(val('nameF'),sen(val('target')),val('deadline'));if(create)q.funds.push(g);else Object.assign(a,{name:g.name,date:g.date,goal:g.goal})}))}
 function toggle(i){save('Status impian',f=>f.wishes[i].done=!f.wishes[i].done)}
-function addItem(w){modal(w?'Impian':'Nota',field('Tulis di sini','message','','text','required')+(w?money('Kos RM','cost'):''),()=>save(w?'Impian':'Nota',f=>f[w?'wishes':'notes'].unshift({text:val('message'),by:user,n:w?sen(val('cost')):0})))}
-function settings(){return '<section><h2>Tabung Kita 2.1</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section><section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>esc(m)+' '+btn('Buang','removeMail('+i+')')+'<br>').join('')+field('Gmail baharu','mail','','email')+btn('Benarkan Gmail','allow()')+'<p>Kedua-duanya mempunyai kuasa sama. Tiada jemputan automatik.</p>'+btn('Keluar','logout()')+'</section><section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
+function settings(){return '<section><h2>Tabung Kita 2.2</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section>'+accessPanel()+'<section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
 function renameCat(i){let s=prompt('Nama kategori',d.cats[i]);if(s)save('Ubah kategori',(f,q)=>q.cats[i]=s)}
 function compare(){el('diff').textContent='Beza '+rm(sen(val('bank'))-d.funds.reduce((s,f)=>s+calc(f).bal,0))}
-function allow(){if(d.emails.length>=10)return alert('Had 10 akaun telah dicapai.');let m=val('mail').toLowerCase();if(/^[a-z0-9.]+@gmail\.com$/.test(m)&&!d.emails.includes(m)&&confirm('Beri akses penuh kepada '+m+'?'))save('Akses baharu',(f,q)=>q.emails.push(m))}
-function removeMail(i){if(d.emails[i]!==user&&confirm('Buang akses?'))save('Buang akses',(f,q)=>q.emails.splice(i,1))}
+const owners=['Zul Hafiezy','Aina Ariffah'],sweet=['Encik Tunang · Zul 💙','Cik Tunang · Aina 🌷']
+function ownerOf(mail,q=d){
+ if(!mail)return -1
+ const id=q.owners?.[mail]
+ if(id===0||id===1)return id
+ return !q.owners&&mail===q.emails[0]?0:-1
+}
+function signature(item){
+ const id=ownerOf(item.by)
+ return sweet[id]||sweet[item.authorId]||'Dari hati kita 💌'
+}
+function ownerOptions(id,selected=-1){
+ return '<label>Pemilik Gmail<select id="'+id+'" required><option value="" '+(selected<0?'selected':'')+'>Pilih pemilik…</option>'+owners.map((x,i)=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+x+' · '+names[i]+'</option>').join('')+'</select></label>'
+}
+function assignOwner(q,m,i){
+ if(!q.owners)q.owners=q.emails.length?{[q.emails[0]]:0}:{}
+ q.owners[m]=i
+}
+function accessPanel(){
+ return '<section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>'<div>'+esc(m)+(m===user?' (anda)':'')+'<br><b>'+(owners[ownerOf(m)]||'Belum dipadankan')+'</b><br>'+btn('Pilih pemilik','chooseOwner('+i+')')+' '+(m===user?'':btn('Buang','removeMail('+i+')'))+'</div><hr>').join('')+field('Gmail baharu','mail','','email')+ownerOptions('newOwner')+btn('Benarkan Gmail','allow()','primary')+'<p>Setiap Gmail mempunyai akses penuh. Seorang boleh menggunakan beberapa Gmail. Tiada jemputan dihantar secara automatik.</p>'+btn('Keluar','logout()')+'</section>'
+}
+function chooseOwner(i){
+ const m=d.emails[i]
+ modal('Pemilik akaun','<p>'+esc(m)+'</p>'+ownerOptions('ownerPick',ownerOf(m))+'<p>Nama ini turut digunakan untuk pesanan lama daripada akaun ini.</p>',()=>{
+ const who=val('ownerPick')
+ if(!['0','1'].includes(who))return
+ return save('Padanan akaun · '+owners[+who],(f,q)=>assignOwner(q,m,+who))
+ })
+}
+function allow(){
+ if(d.emails.length>=10)return alert('Had 10 akaun telah dicapai.')
+ const m=val('mail').toLowerCase(),id=val('newOwner')
+ if(!/^[a-z0-9]+(?:[.][a-z0-9]+)*@gmail[.]com$/.test(m))return alert('Semak alamat Gmail.')
+ if(d.emails.includes(m))return alert('Gmail sudah dibenarkan. Tekan Pilih pemilik untuk mengubah padanan.')
+ if(!['0','1'].includes(id))return alert('Pilih pemilik Gmail dahulu.')
+ if(confirm('Beri akses penuh kepada '+m+' sebagai '+owners[+id]+'?'))return save('Akses baharu · '+owners[+id],(f,q)=>{assignOwner(q,m,+id);q.emails.push(m)})
+}
+function removeMail(i){
+ if(d.emails[i]!==user&&confirm('Buang akses '+d.emails[i]+'?'))return save('Buang akses',(f,q)=>{
+ if(!q.owners)assignOwner(q,q.emails[0],0)
+ q.emails.splice(i,1)
+ })
+}
+function itemList(w){
+ const rows=w?F().wishes:F().notes
+ return rows.map((x,i)=>'<article class="entry"><div style="white-space:pre-wrap">'+esc(x.text)+'</div>'+(w?'<b>'+rm(x.n)+'</b>':'<small>♡ '+esc(signature(x))+'</small>')+'<div class="tools">'+(w?btn(x.done?'✓ Selesai':'Tandakan','toggle('+i+')'):'')+btn('Edit','addItem('+w+','+i+')')+btn('Padam','deleteItem('+w+','+i+')','remove')+'</div></article>').join('')
+}
+function addItem(w,i=-1){
+ const key=w?'wishes':'notes',old=F()[key][i],title=w?'impian':'pesanan',version=d.v
+ const value=old?.text||''
+ modal((old?'Edit ':'Tambah ')+title,'<label>'+(w?'Impian kita':'Pesanan hati')+'<textarea id="message" rows="4" required>'+esc(value)+'</textarea></label>'+(w?money('Kos RM','cost',old?old.n/100:''):'<p>'+esc(signature(old||{by:user}))+'</p>'),()=>{
+ const text=val('message')
+ if(!text)return alert('Sila masukkan teks.')
+ if(version!==d.v)return alert('Rekod telah berubah. Buka semula untuk mengedit.')
+ const n=w?sen(val('cost')):0
+ if(!Number.isSafeInteger(n)||n<0)return alert('Semak kos.')
+ return save((old?'Edit ':'Tambah ')+title,f=>{
+ if(old)Object.assign(f[key][i],{text,n})
+ else f[key].unshift({text,n,by:user,authorId:ownerOf(user)})
+ })
+ })
+}
+function deleteItem(w,i){
+ const key=w?'wishes':'notes',title=w?'impian':'pesanan',row=F()[key][i]
+ if(row&&confirm('Padam '+title+' ini secara kekal?\n\n'+row.text.slice(0,120)))return save('Padam '+title,f=>f[key].splice(i,1))
+}
 function remind(){alert('Peringatan e-mel belum diaktifkan.')}
 async function notifyMe(){if(!demo&&'Notification'in window&&await Notification.requestPermission()==='granted'){localStorage.notify='1';notice()}else alert('Pasang aplikasi dahulu. Notifikasi memerlukan pelayar yang menyokongnya.')}
 async function notice(){let month=today().slice(0,7);if(localStorage.notify&&localStorage.sent!==month&&Notification.permission==='granted'){await (await navigator.serviceWorker.ready).showNotification('Tabung Kita',{body:'Jom semak simpanan bulan ini ♡'});localStorage.sent=month}}
