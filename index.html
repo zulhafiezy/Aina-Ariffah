@@ -100,30 +100,46 @@ const panel=el('signin')
  const base='https://www.gstatic.com/firebasejs/11.10.0/'
  const [core,au,rt]=await Promise.all(['app','auth','database'].map(n=>import(base+'firebase-'+n+'.js')))
  const app=core.initializeApp({apiKey:'AIzaSyDdfJXNBUliiCGiPSxGpp9GKx0tisPUY5c',authDomain:'tabung-kita-5e0b7.firebaseapp.com',projectId:'tabung-kita-5e0b7',appId:'1:899076520423:web:03a92738d49e3ece5d6542',databaseURL:'https://tabung-kita-5e0b7-default-rtdb.asia-southeast1.firebasedatabase.app'})
- auth=au.initializeAuth(app,{persistence:au.inMemoryPersistence,popupRedirectResolver:au.browserPopupRedirectResolver})
+ auth=au.initializeAuth(app,{persistence:[au.indexedDBLocalPersistence,au.browserLocalPersistence],popupRedirectResolver:au.browserPopupRedirectResolver})
  auth.languageCode='ms'
  db=rt;ledger=db.ref(db.getDatabase(app),'tabung');signOutUser=au.signOut
  const provider=new au.GoogleAuthProvider()
  provider.setCustomParameters({prompt:'select_account'})
  panel.innerHTML='<button class="primary" id="login">Log masuk dengan Google</button><p><small>Hanya Gmail yang dibenarkan boleh membuka tabung kita.</small></p><div role="status" id="msg"></div>'
  const login=el('login'),msg=el('msg')
+ login.hidden=true
+ msg.textContent='Menyemak sesi…'
+ let generation=0,opened=false
  login.onclick=async()=>{
  login.disabled=true;msg.textContent='Sila pilih akaun Google…'
- let stage=0
+ try{await au.signInWithPopup(auth,provider)}
+ catch(e){
+ msg.textContent=e.code==='auth/popup-blocked'?'Benarkan tetingkap timbul untuk log masuk.':e.code==='auth/popup-closed-by-user'?'Log masuk dibatalkan.':'Log masuk gagal. Cuba lagi. '+(e.code||'')
+ login.disabled=false
+ }
+ }
+ au.onAuthStateChanged(auth,async account=>{
+ const id=++generation
+ sessionActive=false;stopWatch?.();stopWatch=null
+ if(opened){box.close();root.textContent='Sesi berubah…';tabs.innerHTML='';location.replace(location.pathname);return}
+ if(!account){login.hidden=false;login.disabled=false;if(msg.textContent==='Menyemak sesi…')msg.textContent='';return}
+ login.hidden=true
  try{
- const result=await au.signInWithPopup(auth,provider)
- stage=1;user=result.user.email
- if(!result.user.emailVerified||!user?.endsWith('@gmail.com'))throw Error()
+ user=account.email
+ if(!account.emailVerified||!user?.endsWith('@gmail.com'))throw Error('permission')
  msg.textContent='Menyemak akses…'
  const first=await db.get(ledger)
+ if(id!==generation)return
  if(!first.exists()){
  d.emails=[user]
  const {emails,v,...rest}=d
  await db.set(ledger,{emails,v:1,body:JSON.stringify(rest)})
  }
+ if(id!==generation)return
  sessionActive=true
  stopWatch=db.onValue(ledger,snap=>{
- if(!sessionActive)return
+ if(!sessionActive||id!==generation)return
+ opened=true
  let raw=snap.val()
  if(!raw?.emails?.includes(user)){logout();return}
  if(raw.v<=d.v)return
@@ -131,13 +147,19 @@ const panel=el('signin')
  d={...JSON.parse(raw.body),v:raw.v,emails:raw.emails}
  if(!F())k=0
  render();notice().catch(()=>{})
- },()=>{alert('Akses tabung telah ditamatkan.');logout()})
+ },()=>{if(id===generation){sessionActive=false;box.close();tabs.innerHTML='';root.textContent='Akses tabung ditamatkan.';au.signOut(auth).finally(()=>location.replace(location.pathname))}})
  }catch(e){
- await au.signOut(auth).catch(()=>{})
- msg.textContent=stage?(String(e.code||e.message).toLowerCase().includes('permission')?'Gmail ini belum dibenarkan. Minta ahli menambahnya di Tetapan.':'Akses gagal. Semak sambungan atau cuba Gmail yang dibenarkan.'):e.code==='auth/popup-blocked'?'Benarkan tetingkap timbul untuk log masuk.':e.code==='auth/popup-closed-by-user'?'Log masuk dibatalkan.':'Log masuk gagal. Cuba lagi. '+(e.code||'')
- login.disabled=false
+ if(id!==generation)return
+ if(/permission/i.test(String(e.code||e.message))){
+ msg.textContent='Gmail ini belum dibenarkan. Minta ahli menambahnya di Tetapan.'
+ await au.signOut(auth)
+ }else{
+ msg.textContent='Sambungan terganggu. Sila cuba lagi.'
+ login.hidden=false;login.disabled=false;login.textContent='Cuba lagi';login.onclick=()=>location.reload()
  }
  }
+ })
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })().catch(()=>panel.textContent='Google tidak dapat dimuatkan. Semak sambungan dan muat semula.')
 }
 </script></html>
