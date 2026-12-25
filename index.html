@@ -233,7 +233,7 @@ busy=true
 try{let next=structuredClone(d);change(next.funds[k],next);next.funds.forEach(calc)
 if(demo){next.v++;next.log.unshift(today()+' · Demo · '+label);d=next}
 else d=(await api({next,label})).data
-box.close();render();if(label.startsWith('Tambah masuk'))shower(calc(F()).total>=F().goal?'🌸':'🪙');if(label.startsWith('Tambah keluar'))say('👛 Pengeluaran direkodkan')}catch(e){alert(e.message)}finally{busy=false}}
+box.close();render();if(label.startsWith('Tambah masuk'))shower(calc(F()).total>=F().goal?'🌸':'🪙');if(label.startsWith('Tambah keluar'))say('👛 Pengeluaran direkodkan');return true}catch(e){alert(e.message)}finally{busy=false}}
 function render(){
 banner.innerHTML='';tabs.hidden=false
 let f=F(),{a,b,total,bal,spent,months,rows}=calc(f),now=today().slice(0,10),days=Math.round((Date.parse(f.date)-Date.parse(now))/86400000),left=Math.max(0,f.goal-total),count=(+f.date.slice(0,4)-now.slice(0,4))*12+(+f.date.slice(5,7)-now.slice(5,7))+1,p=total/f.goal
@@ -263,7 +263,7 @@ let n=sen(val('amount')),x=[n,0,Math.round(n/2),sen(val('part'))][val('who')],fi
 await save((old?'Ubah ':'Tambah ')+(out?'keluar ':'masuk ')+rm(n)+' '+r.cat+(old?' (asal '+rm(old.n)+' '+old.cat+')':''),(f,q)=>{if(old)f.rows[i]=r;else f.rows.push(r);if(!q.cats.includes(r.cat))q.cats.push(r.cat)})})}
 function goal(create,honey){let f=create?fund(honey?'Bulan madu':'',0,''):F();modal(create?'Tabung baharu':'Ubah sasaran',field('Nama','nameF',f.name,'text','required')+money('Sasaran RM','target',f.goal/100)+field('Tarikh','deadline',f.date,'date','required'),()=>save('Sasaran '+val('nameF'),(a,q)=>{let g=fund(val('nameF'),sen(val('target')),val('deadline'));if(create)q.funds.push(g);else Object.assign(a,{name:g.name,date:g.date,goal:g.goal})}))}
 function toggle(i){save('Status impian',f=>f.wishes[i].done=!f.wishes[i].done)}
-function settings(){return '<section><h2>Tabung Kita 2.2</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section>'+accessPanel()+'<section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
+function settings(){return '<section><h2>Tabung Kita 2.3</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section>'+accessPanel()+'<section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
 function renameCat(i){let s=prompt('Nama kategori',d.cats[i]);if(s)save('Ubah kategori',(f,q)=>q.cats[i]=s)}
 function compare(){el('diff').textContent='Beza '+rm(sen(val('bank'))-d.funds.reduce((s,f)=>s+calc(f).bal,0))}
 const owners=['Zul Hafiezy','Aina Ariffah'],sweet=['Encik Tunang · Zul 💙','Cik Tunang · Aina 🌷']
@@ -284,8 +284,25 @@ function assignOwner(q,m,i){
  if(!q.owners)q.owners=q.emails.length?{[q.emails[0]]:0}:{}
  q.owners[m]=i
 }
+const inviteURL=''
+let mailing=false
+function inviteAdmin(){return !demo&&user==='zulhafiezy99'+'@gmail.com'}
+async function sendInvite(m,resend){
+ if(!inviteAdmin()||!inviteURL||mailing||!d.emails.includes(m)||ownerOf(m)!==1||m===user)return
+ if(resend&&!confirm('Hantar jemputan kepada '+m+' sebagai Cik Tunang? Jika sudah diterima, e-mel akan dihantar sekali lagi.'))return
+ mailing=true
+ const status=el('inviteStatus')
+ if(status)status.textContent='Menghantar jemputan…'
+ const unknown='Akses sudah disimpan. Status e-mel belum dapat dipastikan. Semak dengan penerima sebelum menghantar semula.'
+ try{
+ const token=await auth.currentUser.getIdToken()
+ const result=await fetch(inviteURL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({token,to:m,resend}),signal:AbortSignal.timeout(45000)})
+ const {status}=await result.json()
+ alert(({sent:'Jemputan dihantar kepada '+m+' 💌',duplicate:'Jemputan pernah dihantar. Gunakan Hantar semula jika perlu.',wait:'Sila tunggu 10 minit sebelum menghantar semula.',denied:'Jemputan ditolak. Semak akaun dan pemilik Gmail.',busy:'Permintaan lain sedang diproses.'})[status]||unknown)
+ }catch{alert(unknown)}finally{mailing=false;if(status)status.textContent=''}
+}
 function accessPanel(){
- return '<section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>'<div>'+esc(m)+(m===user?' (anda)':'')+'<br><b>'+(owners[ownerOf(m)]||'Belum dipadankan')+'</b><br>'+btn('Pilih pemilik','chooseOwner('+i+')')+' '+(m===user?'':btn('Buang','removeMail('+i+')'))+'</div><hr>').join('')+field('Gmail baharu','mail','','email')+ownerOptions('newOwner')+btn('Benarkan Gmail','allow()','primary')+'<p>Setiap Gmail mempunyai akses penuh. Seorang boleh menggunakan beberapa Gmail. Tiada jemputan dihantar secara automatik.</p>'+btn('Keluar','logout()')+'</section>'
+ return '<section><h2>Akses bersama</h2>'+d.emails.map((m,i)=>'<div>'+esc(m)+(m===user?' (anda)':'')+'<br><b>'+(owners[ownerOf(m)]||'Belum dipadankan')+'</b><br>'+btn('Pilih pemilik','chooseOwner('+i+')')+' '+(m===user?'':btn('Buang','removeMail('+i+')'))+(inviteAdmin()&&inviteURL&&ownerOf(m)===1&&m!==user?' '+btn('Hantar / hantar semula 💌','sendInvite(d.emails['+i+'],true)'):'')+'</div><hr>').join('')+field('Gmail baharu','mail','','email')+ownerOptions('newOwner')+btn('Simpan tanpa e-mel','allow()','primary')+(inviteAdmin()?(inviteURL?' '+btn('Simpan & hantar jemputan 💌','allow(true)')+'<small>Jemputan khas untuk Cik Tunang sahaja.</small>':'<p>💌 Jemputan e-mel belum diaktifkan.</p>'):'')+'<div role="status" id="inviteStatus"></div><p>Setiap Gmail mempunyai akses penuh. Seorang boleh menggunakan beberapa Gmail.</p>'+btn('Keluar','logout()')+'</section>'
 }
 function chooseOwner(i){
  const m=d.emails[i]
@@ -295,13 +312,17 @@ function chooseOwner(i){
  return save('Padanan akaun · '+owners[+who],(f,q)=>assignOwner(q,m,+who))
  })
 }
-function allow(){
+async function allow(invite=false){
+ if(busy||mailing)return
  if(d.emails.length>=10)return alert('Had 10 akaun telah dicapai.')
  const m=val('mail').toLowerCase(),id=val('newOwner')
  if(!/^[a-z0-9]+(?:[.][a-z0-9]+)*@gmail[.]com$/.test(m))return alert('Semak alamat Gmail.')
  if(d.emails.includes(m))return alert('Gmail sudah dibenarkan. Tekan Pilih pemilik untuk mengubah padanan.')
  if(!['0','1'].includes(id))return alert('Pilih pemilik Gmail dahulu.')
- if(confirm('Beri akses penuh kepada '+m+' sebagai '+owners[+id]+'?'))return save('Akses baharu · '+owners[+id],(f,q)=>{assignOwner(q,m,+id);q.emails.push(m)})
+ if(invite&&(!inviteAdmin()||!inviteURL||id!=='1'))return alert('Jemputan ini khas untuk Cik Tunang.')
+ if(!confirm('Beri akses penuh kepada '+m+' sebagai '+owners[+id]+(invite?' dan hantar e-mel jemputan romantik':'')+'?'))return
+ const ok=await save('Akses baharu · '+owners[+id],(f,q)=>{assignOwner(q,m,+id);q.emails.push(m)})
+ if(ok&&invite)await sendInvite(m,false)
 }
 function removeMail(i){
  if(d.emails[i]!==user&&confirm('Buang akses '+d.emails[i]+'?'))return save('Buang akses',(f,q)=>{
