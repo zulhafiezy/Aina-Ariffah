@@ -284,7 +284,7 @@ function assignOwner(q,m,i){
  if(!q.owners)q.owners=q.emails.length?{[q.emails[0]]:0}:{}
  q.owners[m]=i
 }
-const inviteURL=''
+const inviteURL='https://script.google.com/macros/s/AKfycbyM5g1SElwPY37YjkDNaUJIiK_cMJSRpc9-cfcN0X2EfCStTC8VyeLcQhN6VtCXMYMyeA/exec'
 let mailing=false
 function inviteAdmin(){return !demo&&sessionActive&&d.emails.includes(user)}
 async function sendInvite(m,resend){
