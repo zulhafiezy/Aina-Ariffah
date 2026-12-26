@@ -2,6 +2,37 @@
 <style>
 *{box-sizing:border-box}body{--ink:#533741;--paper:#fffefd;--bg:#faf5f2;--rose:#934965;--line:#ecdeda;--mint:#397268;background:var(--bg);color:var(--ink);margin:auto;max-width:780px;font:15px/1.55 system-ui;padding:18px 16px 110px}body.dark{--ink:#ffe8eb;--paper:#362832;--bg:#251e25;--rose:#f6abc2;--line:#584151;--mint:#a1dace}
 header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}h1,h2,h3{font-family:Georgia;margin:6px 0 12px;font-weight:normal}h1{font-size:clamp(30px,7vw,44px)}h2{font-size:24px}h3{font-size:19px}header{font:italic 26px Georgia;color:var(--rose);margin:6px 0 22px}button,input,select{color:inherit;font:inherit;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:11px;max-width:100%}input,select{width:100%;margin:4px 0 12px;font-size:16px}button{cursor:pointer;font-weight:600;font-size:14px}button:hover{border-color:var(--rose)}.primary,.active{background:#914b64;color:white;border-color:transparent}section,article{background:var(--paper);border:1px solid var(--line);border-radius:23px;padding:18px;margin:13px 0;overflow-wrap:anywhere;box-shadow:0 6px 24px #803d5007}.hero{background:linear-gradient(125deg,#f8e1de,#f5e9d8);position:relative;color:#603448;overflow:hidden;padding:24px}.hero>*{position:relative}.hero svg{position:absolute;right:-18px;top:-18px;width:145px;opacity:.65}small{font-size:13px}b{color:var(--mint)}.hero b{color:#773850}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid article{margin:0;padding:14px}.track{background:#c18b9833;border-radius:9px;height:9px;margin:10px 0;overflow:hidden}.track div{height:100%;background:#ad6178;border-radius:9px}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:var(--paper);width:min(100%,780px);padding:10px 6px calc(10px + env(safe-area-inset-bottom));gap:1px;border-top:1px solid var(--line)}nav button{border:0;font-size:12px;padding:8px 4px;flex:1}nav span{display:block;font-size:20px}dialog{background:var(--bg);color:inherit;border:none;border-radius:22px;width:min(440px,95%)}dialog::backdrop{background:#32162677}hr{border:0;border-top:1px solid var(--line);margin:15px 0}img{max-width:100%}.win{animation:pop 1s ease}@keyframes pop{50%{transform:scale(1.04)}}@media print{nav,button,header,select{display:none}body{padding:0}}
+/* Keep the reminder form compact on touch screens. */
+dialog:has(.reminder-panel){
+ width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 32px);
+ padding:0 16px;overscroll-behavior:contain
+}
+dialog:has(.reminder-panel) > .row{
+ position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0;
+}
+dialog:has(.reminder-panel) > .row h2{margin:0;font-size:19px}
+dialog:has(.reminder-panel) > .row button{flex:none;min-width:44px;min-height:44px}
+dialog:has(.reminder-panel) form > button.primary{
+ position:sticky;bottom:0;width:100%;min-height:46px;margin:0;
+ border-radius:12px;box-shadow:0 0 0 8px var(--bg);
+}
+dialog:has(.reminder-panel) form{padding-bottom:16px}
+.reminder-panel{display:grid;gap:12px;padding-bottom:16px}
+.reminder-panel .reminder-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.reminder-panel .reminder-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.reminder-panel input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:var(--rose)}
+.reminder-panel #reminderDays{margin:8px 0 4px}
+.reminder-panel small{display:block;line-height:1.45}
+.reminder-panel summary{cursor:pointer;padding:10px 0;min-height:44px}
+.reminder-panel .reminder-times{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(67px,1fr));gap:6px
+}
+.reminder-panel .reminder-time{
+ display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;
+ padding:4px;border:1px solid var(--line);border-radius:8px;font-size:13px;white-space:nowrap;cursor:pointer
+}
+.reminder-panel .reminder-time:has(input:checked){border-color:var(--rose);color:var(--rose);font-weight:700}
+.reminder-panel .reminder-time input{width:15px;height:15px}
 </style><meta name="theme-color" content="#d6f3ff"><link rel="stylesheet" href="taman.css?v=25">
 <style>
 body{--ink:#521837;--bg:#f6fae8;--paper:#fffefa;--rose:#a53158;--mint:#205e4b;--line:#e8ded4;--sky:#ace1ff;--pos:top;--glow:#fffb;--panel:#ffffffdb;padding:0 0 105px;max-width:540px;font-family:ui-rounded,'Trebuchet MS',system-ui,sans-serif;background:var(--bg);container-type:inline-size}
@@ -338,12 +369,20 @@ function deleteItem(w,i){
 }
 function remind(){
  const current=d.emailReminder||{enabled:false,days:[1,15,25],hours:[8,20]}
- const choices=Array.from({length:24},(_,hour)=>'<label style="display:inline-flex;align-items:center;gap:.3em;margin:.35em"><input type="checkbox" data-reminder-hour="'+hour+'" '+(current.hours.includes(hour)?'checked':'')+'>'+String(hour).padStart(2,'0')+':00</label>').join('')
+ const formatHour=hour=>String(hour).padStart(2,'0')+':00'
+ const choices=Array.from({length:24},(_,hour)=>
+  '<label class="reminder-time"><input type="checkbox" data-reminder-hour="'+hour+'" '+
+  (current.hours.includes(hour)?'checked':'')+'><span>'+formatHour(hour)+'</span></label>'
+ ).join('')
  modal('Peringatan e-mel',
- '<label><input type="checkbox" id="reminderOn" '+(current.enabled?'checked':'')+'> Aktifkan e-mel</label>'+
- field('Hari bulan, pisahkan dengan koma','reminderDays',current.days.join(', '))+
- '<p>Waktu Malaysia</p>'+choices+
- '<p>E-mel dihantar kepada alamat dalam Akses bersama. Padankan pemilik setiap alamat supaya ringkasan dan pencapaian mengikut simpanan individu.</p>',()=>{
+ '<div class="reminder-panel">'+
+ '<label class="reminder-card reminder-toggle"><strong>Aktifkan e-mel</strong><input type="checkbox" id="reminderOn" '+(current.enabled?'checked':'')+'></label>'+
+ '<div class="reminder-card">'+field('Hari bulan','reminderDays',current.days.join(', '))+
+ '<small>Pisahkan hari dengan koma, seperti 1, 15, 25.</small></div>'+
+ '<div class="reminder-card"><strong>Waktu Malaysia</strong>'+
+ '<small id="reminderSelectedHours" aria-live="polite">'+(current.hours.map(formatHour).join(' · ')||'Tiada waktu dipilih')+'</small>'+
+ '<details><summary>Ubah waktu</summary><div class="reminder-times">'+choices+'</div></details></div>'+
+ '<small>E-mel dihantar kepada alamat berdaftar yang dipadankan kepada Zul atau Aina dalam Akses bersama.</small></div>',()=>{
  const enabled=el('reminderOn').checked
  const inputs=val('reminderDays').split(',').map(day=>day.trim())
  if(inputs.some(day=>!/^\d{1,2}$/.test(day)||Number(day)<1||Number(day)>31))return alert('Masukkan hari bulan antara 1 hingga 31.')
@@ -354,6 +393,12 @@ function remind(){
  const started=enabled&&!q.emailReminder?.enabled?Date.now():q.emailReminder?.started||0
  q.emailReminder={enabled,days,hours,started}
  })
+ })
+ const panel=box.querySelector('.reminder-panel')
+ panel.addEventListener('change',event=>{
+  if(!event.target.matches('[data-reminder-hour]'))return
+  const selected=Array.from(panel.querySelectorAll('[data-reminder-hour]:checked'),input=>formatHour(Number(input.dataset.reminderHour)))
+  el('reminderSelectedHours').textContent=selected.join(' · ')||'Tiada waktu dipilih'
  })
 }
 async function notifyMe(){if(!demo&&'Notification'in window&&await Notification.requestPermission()==='granted'){localStorage.notify='1';notice()}else alert('Pasang aplikasi dahulu. Notifikasi memerlukan pelayar yang menyokongnya.')}
