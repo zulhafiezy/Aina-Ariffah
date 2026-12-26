@@ -245,7 +245,7 @@ let n=sen(val('amount')),x=[n,0,Math.round(n/2),sen(val('part'))][val('who')],fi
 await save((old?'Ubah ':'Tambah ')+(out?'keluar ':'masuk ')+rm(n)+' '+r.cat+(old?' (asal '+rm(old.n)+' '+old.cat+')':''),(f,q)=>{if(old)f.rows[i]=r;else f.rows.push(r);if(!q.cats.includes(r.cat))q.cats.push(r.cat)})})}
 function goal(create,honey){let f=create?fund(honey?'Bulan madu':'',0,''):F();modal(create?'Tabung baharu':'Ubah sasaran',field('Nama','nameF',f.name,'text','required')+money('Sasaran RM','target',f.goal/100)+field('Tarikh','deadline',f.date,'date','required'),()=>save('Sasaran '+val('nameF'),(a,q)=>{let g=fund(val('nameF'),sen(val('target')),val('deadline'));if(create)q.funds.push(g);else Object.assign(a,{name:g.name,date:g.date,goal:g.goal})}))}
 function toggle(i){save('Status impian',f=>f.wishes[i].done=!f.wishes[i].done)}
-function settings(){return '<section><h2>Tabung Kita 2.5</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section>'+accessPanel()+'<section><h2>Peringatan bulanan</h2>'+btn(d.remind?'Hentikan e-mel':'Aktifkan e-mel','remind()')+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
+function settings(){return '<section><h2>Tabung Kita 2.5</h2>'+btn('Suasana taman','themes()')+' '+btn('Pasang aplikasi','installApp()')+'</section><section><h2>Semakan semua tabung</h2>'+money('Baki sebenar MAE (RM)','bank')+btn('Semak','compare()')+' <b id="diff"></b></section>'+accessPanel()+'<section><h2>Peringatan bulanan</h2>'+btn('Tetapan e-mel','remind()')+' <small>'+(d.emailReminder?.enabled?'Diaktifkan':'Dimatikan')+'</small>'+' '+btn('Notifikasi peranti','notifyMe()')+'</section><section><h2>Kategori</h2>'+d.cats.map((c,i)=>btn(esc(c),'renameCat('+i+')')).join(' ')+'<p>Taip kategori baharu semasa merekod.</p></section><section>'+btn('Sandaran JSON','backup()')+field('Pulihkan sandaran','upload','','file','accept=".json" onchange="restore(this)"')+'Simpan fail ini secara peribadi.</section><section><h2>Tong sampah</h2>'+F().rows.map((r,i)=>r.del?esc(r.cat)+' '+rm(r.n)+' '+btn('Pulih','trash('+i+')')+'<br>':'').join('')+'</section><section><h2>Sejarah</h2>'+d.log.map(esc).join('<hr>')+'</section>'}
 function renameCat(i){let s=prompt('Nama kategori',d.cats[i]);if(s)save('Ubah kategori',(f,q)=>q.cats[i]=s)}
 function compare(){el('diff').textContent='Beza '+rm(sen(val('bank'))-d.funds.reduce((s,f)=>s+calc(f).bal,0))}
 const owners=['Zul Hafiezy','Aina Ariffah'],sweet=['Encik Tunang · Zul 💙','Cik Tunang · Aina 🌷']
@@ -336,7 +336,26 @@ function deleteItem(w,i){
  const key=w?'wishes':'notes',title=w?'impian':'pesanan',row=F()[key][i]
  if(row&&confirm('Padam '+title+' ini secara kekal?\n\n'+row.text.slice(0,120)))return save('Padam '+title,f=>f[key].splice(i,1))
 }
-function remind(){alert('Peringatan e-mel belum diaktifkan.')}
+function remind(){
+ const current=d.emailReminder||{enabled:false,days:[1,15,25],hours:[8,20]}
+ const choices=Array.from({length:24},(_,hour)=>'<label style="display:inline-flex;align-items:center;gap:.3em;margin:.35em"><input type="checkbox" data-reminder-hour="'+hour+'" '+(current.hours.includes(hour)?'checked':'')+'>'+String(hour).padStart(2,'0')+':00</label>').join('')
+ modal('Peringatan e-mel',
+ '<label><input type="checkbox" id="reminderOn" '+(current.enabled?'checked':'')+'> Aktifkan e-mel</label>'+
+ field('Hari bulan, pisahkan dengan koma','reminderDays',current.days.join(', '))+
+ '<p>Waktu Malaysia</p>'+choices+
+ '<p>E-mel dihantar kepada alamat dalam Akses bersama. Padankan pemilik setiap alamat supaya ringkasan dan pencapaian mengikut simpanan individu.</p>',()=>{
+ const enabled=el('reminderOn').checked
+ const inputs=val('reminderDays').split(',').map(day=>day.trim())
+ if(inputs.some(day=>!/^\d{1,2}$/.test(day)||Number(day)<1||Number(day)>31))return alert('Masukkan hari bulan antara 1 hingga 31.')
+ const hours=Array.from(document.querySelectorAll('[data-reminder-hour]:checked'),input=>Number(input.dataset.reminderHour))
+ if(!hours.length)return alert('Pilih sekurang-kurangnya satu waktu.')
+ const days=Array.from(new Set(inputs.map(Number))).sort((a,b)=>a-b)
+ return save('Tetapan peringatan e-mel',(f,q)=>{
+ const started=enabled&&!q.emailReminder?.enabled?Date.now():q.emailReminder?.started||0
+ q.emailReminder={enabled,days,hours,started}
+ })
+ })
+}
 async function notifyMe(){if(!demo&&'Notification'in window&&await Notification.requestPermission()==='granted'){localStorage.notify='1';notice()}else alert('Pasang aplikasi dahulu. Notifikasi memerlukan pelayar yang menyokongnya.')}
 async function notice(){let month=today().slice(0,7);if(localStorage.notify&&localStorage.sent!==month&&Notification.permission==='granted'){await (await navigator.serviceWorker.ready).showNotification('Tabung Kita',{body:'Jom semak simpanan bulan ini ♡'});localStorage.sent=month}}
 function download(name,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click()}
